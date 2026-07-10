@@ -729,6 +729,11 @@ in
       path = [
         pkgs.git
         pkgs.postgresql
+        # The relay's git pre-receive hook is `#!/usr/bin/env bash` (see
+        # crates/buzz-relay/src/api/git/hook.rs). Without bash on the service
+        # PATH, `env` fails at push time ("env: 'bash': No such file or
+        # directory") and every push is rejected by the hook.
+        pkgs.bash
       ];
 
       environment = baseEnv;
