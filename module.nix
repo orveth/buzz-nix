@@ -507,11 +507,19 @@ in
 
     applySchema = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = false;
       description = ''
-        Apply {file}`schema/schema.sql` with pgschema in ExecStartPre. The relay
-        does NOT self-migrate (BUZZ_AUTO_MIGRATE is vestigial), so leave this on
-        unless you manage the schema out of band.
+        Apply {file}`schema/schema.sql` with pgschema in ExecStartPre.
+
+        DESTRUCTIVE — default is false on purpose. pgschema DIFFS the live DB
+        against schema.sql and DROPS anything "extra", including tables the
+        relay creates dynamically at runtime (monthly partitions). On
+        2026-06-18 this default (then true) dropped the events_YYYY_MM /
+        delivery_log_YYYY_MM partitions on a routine restart and wiped all
+        chat history. Manage the schema out of band instead: either
+        BUZZ_AUTO_MIGRATE=true on a fresh database, or hand-applied,
+        human-reviewed forward migrations on a live one. Only enable this for
+        a throwaway database you can afford to lose.
       '';
     };
 
@@ -725,10 +733,21 @@ in
 
       # git MUST be on PATH — the relay shells out to it for smart-HTTP
       # (upload-pack / receive-pack / repo hydrate). postgresql client tools are
-      # handy for the schema-apply preStart fallback.
+      # handy for the schema-apply preStart fallback. bash + curl + openssl are
+      # required by the relay's pre-receive hook
+      # (crates/buzz-relay/src/api/git/hook.rs): bash to exec the hook itself
+      # (#!/usr/bin/env bash), openssl to compute the HMAC signature for the
+      # policy request (fails first with "failed to compute HMAC signature"
+      # when missing), and curl to POST to the internal policy endpoint (would
+      # fail with "network error reaching policy service"). Without all three
+      # the hook declines the push and the relay does not surface stderr to
+      # the git client.
       path = [
         pkgs.git
         pkgs.postgresql
+        pkgs.bash
+        pkgs.curl
+        pkgs.openssl.bin
       ];
 
       environment = baseEnv;

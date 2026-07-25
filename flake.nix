@@ -55,15 +55,18 @@
           rustPlatform = mkRustPlatform pkgs;
         };
 
+      mkBuzzWeb = system: (mkPkgs system).callPackage ./web.nix { };
+
       perSystem = flake-utils.lib.eachSystem systems (
         system:
         let
           pkgs = mkPkgs system;
           buzz-relay = mkBuzzRelay system;
+          buzz-web = mkBuzzWeb system;
         in
         {
           packages = {
-            inherit buzz-relay;
+            inherit buzz-relay buzz-web;
             default = buzz-relay;
           };
 
@@ -153,6 +156,21 @@
       # your 64-char hex pubkey, point DNS for the domain at the host, and adjust
       # the disk/filesystem stanza to the actual instance. See the README's
       # "Full public stack (AWS reference)" section for the secret file contents.
+      # First-light AWS deploy: ws://<EIP>:3000, no TLS, managed S3.
+      # Imports examples/aws-public-ip.nix verbatim (which has been edited in
+      # place with this operator's EIP / pubkey / SSH key).
+      nixosConfigurations.aws-public = lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          self.nixosModules.default
+          ./examples/aws-public-ip.nix
+        ];
+        specialArgs = {
+          buzz-web = self.packages.x86_64-linux.buzz-web;
+          buzz-relay-pkg = self.packages.x86_64-linux.buzz-relay;
+        };
+      };
+
       nixosConfigurations.publicExample = lib.nixosSystem {
         system = "x86_64-linux";
         modules = [
