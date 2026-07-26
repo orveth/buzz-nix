@@ -29,8 +29,8 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "gudnuf";
     repo = "buzz";
-    rev = "8008b332b98353e811a6aa61b04bedf08ce067ea";
-    hash = "sha256-QHcbey7halWB57F3oqkjd9DMdRqPUhDT73cFyaQ+lAQ=";
+    rev = "e18020a63f8e78d38405a47a16dc9a5babb5a186";
+    hash = "sha256-hLzLe9OMxx/7nvhzFyDuas/X2Lw1EfqIx0aRNTi2KpE=";
   };
 
   pnpmDeps = fetchPnpmDeps {
@@ -38,7 +38,7 @@ stdenv.mkDerivation (finalAttrs: {
     pnpm = pnpm_11;
     fetcherVersion = 4;
     pnpmWorkspaces = [ "buzz-web" ];
-    hash = "sha256-vazoy3ZOr5h8fa4RpYJoRITu1sD2/5s78SYd7ti25WY=";
+    hash = "sha256-cmar5GeMZXf5poJP5CnuaoXOW+YnqXNTkiWl7AIKasw=";
   };
 
   nativeBuildInputs = [

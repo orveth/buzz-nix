@@ -24,8 +24,8 @@ rustPlatform.buildRustPackage {
   src = fetchFromGitHub {
     owner = "gudnuf";
     repo = "buzz";
-    rev = "8008b332b98353e811a6aa61b04bedf08ce067ea";
-    hash = "sha256-QHcbey7halWB57F3oqkjd9DMdRqPUhDT73cFyaQ+lAQ=";
+    rev = "e18020a63f8e78d38405a47a16dc9a5babb5a186";
+    hash = "sha256-hLzLe9OMxx/7nvhzFyDuas/X2Lw1EfqIx0aRNTi2KpE=";
   };
 
   # The workspace depends on two crates from a pinned git rev of

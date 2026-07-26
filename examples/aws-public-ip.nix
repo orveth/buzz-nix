@@ -141,6 +141,19 @@
     # /.well-known) stay routed to their handlers. With this set, hitting
     # https://buzzrelay.orveth.dev/ in a browser loads the SPA.
     extraEnv.BUZZ_WEB_DIR = "${buzz-web}";
+
+    # Run the sqlx forward-only MIGRATOR on boot. REQUIRED from rev e18020a63
+    # onward: main.rs gates run_migrations on this flag AND hard-refuses to open
+    # the DB if BUZZ_AUTO_MIGRATE is off while a required migration (>= 0021,
+    # the created_at fence-floor guard) is unapplied. The production `buzz` DB
+    # sits at 0019, so without this the primary would fail to boot on e18020a63.
+    #
+    # SAFE, and NOT the destructive path: this runs sqlx's embedded MIGRATOR
+    # (additive, forward-only — CREATE TABLE/FUNCTION/TRIGGER only in 0020-0024,
+    # audited: zero DROP/TRUNCATE/DELETE). This is entirely separate from the
+    # pgschema `applySchema` ExecStartPre (kept false above) that dropped the
+    # runtime partitions on 2026-06-18. The open relay already runs with this on.
+    extraEnv.BUZZ_AUTO_MIGRATE = "true";
   };
 
   # ── Second buzz-relay instance: mobee-relay.orveth.dev (OPEN) ───────────────
