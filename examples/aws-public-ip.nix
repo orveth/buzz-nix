@@ -25,7 +25,7 @@
 # Replace every <PLACEHOLDER> and provide the secret files (see comments).
 # ──────────────────────────────────────────────────────────────────────────────
 
-{ config, lib, pkgs, modulesPath, buzz-web, buzz-relay-pkg, ... }:
+{ config, lib, pkgs, modulesPath, buzz-web, buzz-relay-pkg, buzz-pair-relay-pkg, ... }:
 
 {
   imports = [
@@ -234,6 +234,68 @@
     };
   };
 
+  # ── Pairing sidecar: buzz-pair-relay on 127.0.0.1:5000 ──────────────────────
+  # Fixes iOS<->desktop pairing (was `WebSocket connection failed: HTTP 404` on
+  # <host>/pair). The main relay's router serves only "/"; the desktop's pairing
+  # QR points at <host>/pair, which nothing answered. This ephemeral NIP-AB
+  # pairing sidecar answers exactly that route. No DB, no auth, no persistence,
+  # no history — bounded by design (128 conns / 4 KiB frames / 120 s TTL / 6
+  # events per conn). Binds loopback only; Caddy adds TLS + the `/pair` path gate
+  # (see the /pair handles on both vhosts below). Both hosts proxy to this one
+  # host-agnostic sidecar.
+  systemd.services.buzz-pair-relay = {
+    description = "Buzz ephemeral pairing sidecar (NIP-AB, loopback)";
+    after = [ "network.target" ];
+    wantedBy = [ "multi-user.target" ];
+    environment = {
+      BUZZ_PAIR_RELAY_BIND_ADDR = "127.0.0.1:5000";
+    };
+    serviceConfig = {
+      ExecStart = "${buzz-pair-relay-pkg}/bin/buzz-pair-relay";
+      Restart = "on-failure";
+      RestartSec = "5s";
+      # No state, no secrets, no filesystem needs → lock it down hard.
+      DynamicUser = true;
+      # Loopback only; the sidecar never needs to reach out.
+      RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+      IPAddressAllow = [ "localhost" ];
+      IPAddressDeny = "any";
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      LockPersonality = true;
+      MemoryDenyWriteExecute = true;
+      SystemCallArchitectures = "native";
+      LimitNOFILE = 1024;
+    };
+  };
+
+  # Route /pair -> the pairing sidecar on the PRIMARY vhost. The buzz module
+  # generates buzzrelay.orveth.dev as a bare `reverse_proxy 127.0.0.1:3000`
+  # (catches every path), so mkForce restructures it into an exact-match
+  # `handle /pair` in front of the catch-all `handle` for the relay. Exact
+  # `/pair` (no wildcard) mirrors nginx `location = /pair`. read_timeout 130s is
+  # deliberately just above the sidecar's own 120 s TTL so the sidecar closes
+  # first, not the proxy.
+  services.caddy.virtualHosts."buzzrelay.orveth.dev".extraConfig = lib.mkForce ''
+    handle /pair {
+      reverse_proxy 127.0.0.1:5000 {
+        transport http {
+          read_timeout 130s
+        }
+      }
+    }
+    handle {
+      reverse_proxy 127.0.0.1:3000
+    }
+  '';
+
   # Caddy vhost for the open relay. The primary relay's tls.enable already
   # brought Caddy up; we just add a second virtualHost. ACME issues a cert on
   # first request once mobee-relay.orveth.dev resolves to this box.
@@ -250,6 +312,13 @@
       handle_path /network/* {
         root * /var/lib/mobee-network/current
         file_server
+      }
+      handle /pair {
+        reverse_proxy 127.0.0.1:5000 {
+          transport http {
+            read_timeout 130s
+          }
+        }
       }
       handle {
         reverse_proxy 127.0.0.1:3001

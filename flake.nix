@@ -57,16 +57,26 @@
 
       mkBuzzWeb = system: (mkPkgs system).callPackage ./web.nix { };
 
+      mkBuzzPairRelay =
+        system:
+        let
+          pkgs = mkPkgs system;
+        in
+        pkgs.callPackage ./pair-relay.nix {
+          rustPlatform = mkRustPlatform pkgs;
+        };
+
       perSystem = flake-utils.lib.eachSystem systems (
         system:
         let
           pkgs = mkPkgs system;
           buzz-relay = mkBuzzRelay system;
           buzz-web = mkBuzzWeb system;
+          buzz-pair-relay = mkBuzzPairRelay system;
         in
         {
           packages = {
-            inherit buzz-relay buzz-web;
+            inherit buzz-relay buzz-web buzz-pair-relay;
             default = buzz-relay;
           };
 
@@ -168,6 +178,7 @@
         specialArgs = {
           buzz-web = self.packages.x86_64-linux.buzz-web;
           buzz-relay-pkg = self.packages.x86_64-linux.buzz-relay;
+          buzz-pair-relay-pkg = self.packages.x86_64-linux.buzz-pair-relay;
         };
       };
 
