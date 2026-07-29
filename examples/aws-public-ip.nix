@@ -154,6 +154,14 @@
     # pgschema `applySchema` ExecStartPre (kept false above) that dropped the
     # runtime partitions on 2026-06-18. The open relay already runs with this on.
     extraEnv.BUZZ_AUTO_MIGRATE = "true";
+
+    # Advertise the pairing sidecar's public URL in NIP-11 (pairing_relay_url,
+    # serialized by nip11.rs; validated ws/wss by config.rs at our rev). This is
+    # the upstream-PREFERRED path: desktop obeys this string instead of deriving
+    # <relay>/pair. ⚠ pairing_relay_url takes PRECEDENCE over the legacy derive,
+    # so this MUST be THIS host's own /pair — a cross-wired/typo'd value silently
+    # overrides the (working) legacy path and breaks pairing. Primary = buzzrelay.
+    extraEnv.BUZZ_PAIRING_RELAY_URL = "wss://buzzrelay.orveth.dev/pair";
   };
 
   # ── Second buzz-relay instance: mobee-relay.orveth.dev (OPEN) ───────────────
@@ -221,6 +229,10 @@
       # every rev; unset = block's APNs gateway on revs with #1770.
       BUZZ_PUSH_GATEWAY_DELIVERY_URL = "";
       RELAY_OWNER_PUBKEY = "981f1a1b8004db704ea05bc81122556ba10f9a8f5ccdb909bdd1b87734afda53";
+      # Advertise the pairing sidecar in NIP-11 (upstream-preferred; overrides
+      # the legacy derive). ⚠ MUST be THIS host's own /pair — mobee = mobee-relay,
+      # NOT buzzrelay. A cross-wire here silently breaks working pairing.
+      BUZZ_PAIRING_RELAY_URL = "wss://mobee-relay.orveth.dev/pair";
     };
     serviceConfig = {
       User = "buzz";
