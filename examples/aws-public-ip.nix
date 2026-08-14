@@ -474,6 +474,7 @@
   users.users.root.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIA41CQnWh+eADDGvbOHf84gsR3mL7dIgQ6CujxzCqGg buzz-relay"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDDiTGQUBhV43Xm6mmYYitTgwJyp9SjLk4PxjG+8TBT4 orveth@buzz-relay"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEhElP7Cllo0s+7ICzLu6C+zMXzmJYAgMN66aTwJU/5V keeper-maxplayer-buzzrelay-deploy"
   ];
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
